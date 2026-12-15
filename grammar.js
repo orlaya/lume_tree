@@ -1,11 +1,56 @@
 /// <reference types="./_config/tree-sitter-types.d.ts" />
 // @ts-check
 
+const DECLARATION_KEYWORDS = [
+   'import',
+   'publish',
+   'pub',
+   'enum',
+   'struct',
+   'const',
+   'fn',
+   'mutable',
+]
+
+// Highlight-only stubs, see `future_keyword`.
+const FUTURE_KEYWORDS = [
+   'if',
+   'otherwise',
+   'return',
+   'match',
+   'when',
+   'else',
+   'component',
+   'repeat',
+   'while',
+   'until',
+]
+
+// Every keyword that can also be used as an ordinary name, where a name is
+// clearly what's meant. Any new keyword needs to end up in here too.
+const KEYWORDS_AS_NAMES = [
+   ...DECLARATION_KEYWORDS,
+   ...FUTURE_KEYWORDS,
+   'for',
+   'maybe',
+   'required',
+   'aka',
+   'default',
+]
+
+//
+//
+//
+
 export default grammar({
    name: 'lume',
 
    extras: $ => [/[ \t]/, $.comment],
 
+   // Makes keywords only match whole words, so `in` never matches `inside`.
+   // Tree-sitter silently drops this for any keyword that another token could
+   // also match, so `path_segment` and `attribute_arg` must never match a
+   // plain word, they leave those to `identifier`.
    word: $ => $.identifier,
 
    // Bare `pub`/`publish` on its own line overlaps with every declaration
@@ -18,6 +63,9 @@ export default grammar({
       [$._definition, $.const_declaration],
       [$._definition, $.fn_declaration],
       [$._definition, $.mutable_declaration],
+      // A keyword inside an unclosed struct is either a field name or the
+      // start of the next declaration, only what follows it can tell.
+      [$.struct_body],
    ],
 
    rules: {
@@ -33,6 +81,7 @@ export default grammar({
             $.fn_declaration,
             $.mutable_declaration,
             $.future_keyword,
+            $.future_for_each,
             $.future_operator,
             $.visibility,
             $._attribute_like,
@@ -106,22 +155,20 @@ export default grammar({
       fn_declaration: $ => prec.right(seq(optional($.visibility), 'fn')),
       mutable_declaration: $ =>
          prec.right(seq(optional($.visibility), 'mutable')),
-      future_keyword: $ =>
-         choice(
-            'if',
-            'otherwise',
-            'return',
-            'match',
-            'when',
-            'else',
-            'for',
-            'each',
-            'in',
-            'component',
-            'repeat',
-            'while',
-            'until',
+      future_keyword: $ => choice(...FUTURE_KEYWORDS),
+
+      // for each item in items
+      // `each` and `in` are only keywords here, they're too common as words.
+      future_for_each: $ =>
+         prec.right(
+            seq(
+               'for',
+               optional(
+                  seq('each', optional(seq($.identifier, optional('in')))),
+               ),
+            ),
          ),
+
       future_operator: $ => choice('-->', '>>', '...'),
 
       // Forms:
@@ -143,18 +190,26 @@ export default grammar({
       path_relative_prefix: $ => /\.\.?/,
       path_body: $ =>
          choice(
-            seq(
-               '/',
-               optional(
-                  seq(
-                     $.path_segment,
-                     repeat(seq('/', optional($.path_segment))),
-                  ),
-               ),
-            ),
-            seq($.path_segment, repeat(seq('/', optional($.path_segment)))),
+            repeat1($._slash_segment),
+            seq($._segment, repeat($._slash_segment)),
          ),
-      path_segment: $ => /[\w@][\w\-.@]*/,
+
+      _slash_segment: $ =>
+         prec.right(seq('/', optional($._nested_segment))),
+
+      _segment: $ =>
+         choice(alias($.identifier, $.path_segment), $.path_segment),
+
+      // Straight after a `/` a keyword can only be part of the path.
+      _nested_segment: $ =>
+         choice(
+            $._segment,
+            alias(choice(...KEYWORDS_AS_NAMES), $.path_segment),
+         ),
+
+      // Segments that aren't a plain word: `@scope`, `some-folder`, `2024`.
+      path_segment: $ =>
+         /([a-zA-Z_][a-zA-Z0-9_]*[\-.@]|[0-9@])[\w\-.@]*/,
 
       // ────────────────────────────────
       // enum ErrTypes { ... }
@@ -195,7 +250,7 @@ export default grammar({
          seq('{', commaSep(choice($.spread_type, $.named_field, $._type)), '}'),
 
       named_field: $ =>
-         seq(field('name', $.identifier), ':', field('type', $._type)),
+         seq(field('name', $._field_name), ':', field('type', $._type)),
 
       // ────────────────────────────────
       // struct Result { ... }
@@ -209,26 +264,31 @@ export default grammar({
          ),
 
       struct_body: $ =>
-         prec.right(
-            seq(
-               '{',
-               repeat(
-                  choice(
-                     $.struct_field,
-                     $.spread_type,
-                     $._attribute_like,
-                     ',',
-                     /\r?\n/,
-                  ),
+         seq(
+            '{',
+            repeat(
+               choice(
+                  $.struct_field,
+                  $.spread_type,
+                  $._attribute_like,
+                  ',',
+                  /\r?\n/,
                ),
-               optional('}'),
             ),
+            optional('}'),
+         ),
+
+      // A field can be called anything, keywords included.
+      _field_name: $ =>
+         choice(
+            $.identifier,
+            alias(choice(...KEYWORDS_AS_NAMES), $.identifier),
          ),
 
       struct_field: $ =>
          prec.right(
             seq(
-               field('name', $.identifier),
+               field('name', $._field_name),
                ':',
                field('type', $._type),
                optional($._attribute_like),
@@ -309,7 +369,12 @@ export default grammar({
          ),
 
       attribute_value: $ =>
-         choice($.string, $.type_identifier, $.attribute_arg),
+         choice(
+            $.string,
+            $.type_identifier,
+            alias($.identifier, $.attribute_arg),
+            $.attribute_arg,
+         ),
 
       builtin_attribute_name: $ => choice('aka', 'default'),
 
@@ -317,8 +382,9 @@ export default grammar({
          /[a-zA-Z_][a-zA-Z0-9_-]*(?::[a-zA-Z_][a-zA-Z0-9_-]*)*/,
       attribute_list_delimiter: $ => token(/,[ \t]+/),
 
-      // Unquoted attribute argument — identifier-like but allows dashes
-      attribute_arg: $ => /[a-z_][\w\-]*/,
+      // Unquoted attribute argument with a dash in it, `flat-aliases`. Ones
+      // without a dash are an `identifier`, aliased in `attribute_value`.
+      attribute_arg: $ => /[a-z_][a-zA-Z0-9_]*-[\w\-]*/,
 
       // ────────────────────────────────
 

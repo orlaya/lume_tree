@@ -178,6 +178,21 @@
     }
   },
   {
+    "type": "future_for_each",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "future_keyword",
     "named": true,
     "fields": {}
@@ -520,6 +535,10 @@
         },
         {
           "type": "fn_declaration",
+          "named": true
+        },
+        {
+          "type": "future_for_each",
           "named": true
         },
         {

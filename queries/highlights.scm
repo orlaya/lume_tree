@@ -17,6 +17,7 @@
 "fn" @keyword
 "mutable" @keyword
 (future_keyword) @keyword
+(future_for_each ["for" "each" "in"] @keyword)
 (visibility) @keyword
 (publish_statement "publish" @keyword)
 
