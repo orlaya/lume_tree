@@ -10,12 +10,13 @@
 ; ————————————————————————
 "enum" @keyword
 "struct" @keyword
+"type" @keyword
 "maybe" @keyword
 "required" @keyword
 "import" @keyword
 "const" @keyword
-"fn" @keyword
-"mutable" @keyword
+"function" @keyword
+"editable" @keyword
 (future_keyword) @keyword
 (future_for_each ["for" "each" "in"] @keyword)
 (visibility) @keyword
@@ -37,13 +38,16 @@
 (publish_statement "}" @punctuation.bracket)
 (publish_statement "," @punctuation.delimiter)
 
-(import_path
-  (path_body
-    (path_segment) @string.special))
+; The package or alias is the part to look for, so everything up to the first
+; slash stands out.
+(path_name) @label
+(path_segment) @string.special
+(path_body "/" @punctuation.delimiter)
 
-(import_path
-  (path_body
-    "/" @punctuation.delimiter))
+; Only for one that's still being typed, `import node:`. Any other is already
+; part of the name or segment it's in.
+(import_path ":" @label)
+(path_body ":" @string.special)
 
 (import_path
   (path_alias_prefix) @operator)
@@ -79,6 +83,15 @@
 
 (struct_declaration
   name: (type_identifier) @constructor)
+
+(type_declaration
+  name: (type_identifier) @constructor)
+
+(type_declaration
+  "=" @operator)
+
+(type_declaration
+  type: (type_identifier) @type)
 
 
 ;
@@ -135,6 +148,15 @@
 (named_field
   type: (type_identifier) @type)
 
+(function_type
+  name: (type_identifier) @type)
+
+(function_type_arguments
+  (type_identifier) @type)
+
+(future_arrow
+  (type_identifier) @type)
+
 (attribute_value
   (type_identifier) @type)
 
@@ -159,7 +181,9 @@
 (builtin_attribute_name) @attribute
 
 (attribute_arguments
-  "(" @punctuation.bracket
+  "(" @punctuation.bracket)
+
+(attribute_arguments
   ")" @punctuation.bracket)
 
 (attribute_arg) @property
@@ -168,10 +192,26 @@
 
 ;
 ;
-; Strings
+; Checks
+; ————————————————————————
+
+(check "." @punctuation.delimiter)
+(check_name) @function
+
+(check_arguments
+  "(" @punctuation.bracket)
+
+(check_arguments
+  ")" @punctuation.bracket)
+
+
+;
+;
+; Strings & numbers
 ; ————————————————————————
 
 (string) @string
+(number) @number
 
 
 ;
@@ -209,8 +249,16 @@
 (type_arguments
   ">" @punctuation.bracket)
 
+(function_type_arguments
+  "(" @punctuation.bracket)
+
+(function_type_arguments
+  ")" @punctuation.bracket)
+
 "," @punctuation.delimiter
 "|" @operator
+"-->" @operator
+"->" @operator
 (future_operator) @operator
 
 ;
@@ -220,4 +268,4 @@
 
 ((type_identifier) @type.builtin
   (#any-of? @type.builtin
-     "String" "Integer" "Int" "Boolean" "Bool" "BigInt" "Array" "PairsOf" "Set"))
+     "String" "Integer" "Decimal" "BigInteger" "Boolean" "Array" "Pairs" "Set" "Fn"))

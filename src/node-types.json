@@ -54,6 +54,10 @@
           "named": true
         },
         {
+          "type": "number",
+          "named": true
+        },
+        {
           "type": "string",
           "named": true
         },
@@ -89,6 +93,51 @@
     "fields": {}
   },
   {
+    "type": "check",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "check_name",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "check_arguments",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "check_arguments",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "number",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "comment",
     "named": true,
     "extra": true,
@@ -96,6 +145,21 @@
   },
   {
     "type": "const_declaration",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "visibility",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "editable_declaration",
     "named": true,
     "fields": {},
     "children": {
@@ -163,7 +227,7 @@
     }
   },
   {
-    "type": "fn_declaration",
+    "type": "function_declaration",
     "named": true,
     "fields": {},
     "children": {
@@ -172,6 +236,98 @@
       "types": [
         {
           "type": "visibility",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "function_type",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "function_type_arguments",
+          "named": true
+        },
+        {
+          "type": "future_arrow",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "function_type_arguments",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "function_type",
+          "named": true
+        },
+        {
+          "type": "generic_type",
+          "named": true
+        },
+        {
+          "type": "maybe_type",
+          "named": true
+        },
+        {
+          "type": "nested_struct",
+          "named": true
+        },
+        {
+          "type": "required_type",
+          "named": true
+        },
+        {
+          "type": "type_identifier",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "future_arrow",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "function_type",
+          "named": true
+        },
+        {
+          "type": "generic_type",
+          "named": true
+        },
+        {
+          "type": "maybe_type",
+          "named": true
+        },
+        {
+          "type": "type_identifier",
           "named": true
         }
       ]
@@ -242,6 +398,10 @@
         },
         {
           "type": "path_body",
+          "named": true
+        },
+        {
+          "type": "path_name",
           "named": true
         },
         {
@@ -321,6 +481,10 @@
       "required": true,
       "types": [
         {
+          "type": "function_type",
+          "named": true
+        },
+        {
           "type": "generic_type",
           "named": true
         },
@@ -338,21 +502,6 @@
         },
         {
           "type": "type_identifier",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "mutable_declaration",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": false,
-      "required": false,
-      "types": [
-        {
-          "type": "visibility",
           "named": true
         }
       ]
@@ -377,6 +526,10 @@
         "required": true,
         "types": [
           {
+            "type": "function_type",
+            "named": true
+          },
+          {
             "type": "generic_type",
             "named": true
           },
@@ -398,6 +551,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "check",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -414,6 +577,10 @@
         },
         {
           "type": "builtin_attribute",
+          "named": true
+        },
+        {
+          "type": "future_arrow",
           "named": true
         },
         {
@@ -486,6 +653,10 @@
       "required": true,
       "types": [
         {
+          "type": "function_type",
+          "named": true
+        },
+        {
           "type": "generic_type",
           "named": true
         },
@@ -530,11 +701,19 @@
           "named": true
         },
         {
+          "type": "editable_declaration",
+          "named": true
+        },
+        {
           "type": "enum_declaration",
           "named": true
         },
         {
-          "type": "fn_declaration",
+          "type": "function_declaration",
+          "named": true
+        },
+        {
+          "type": "future_arrow",
           "named": true
         },
         {
@@ -554,15 +733,15 @@
           "named": true
         },
         {
-          "type": "mutable_declaration",
-          "named": true
-        },
-        {
           "type": "publish_statement",
           "named": true
         },
         {
           "type": "struct_declaration",
+          "named": true
+        },
+        {
+          "type": "type_declaration",
           "named": true
         },
         {
@@ -601,6 +780,10 @@
         },
         {
           "type": "builtin_attribute",
+          "named": true
+        },
+        {
+          "type": "future_arrow",
           "named": true
         },
         {
@@ -663,6 +846,10 @@
         "required": true,
         "types": [
           {
+            "type": "function_type",
+            "named": true
+          },
+          {
             "type": "generic_type",
             "named": true
           },
@@ -686,7 +873,7 @@
       }
     },
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
         {
@@ -695,6 +882,10 @@
         },
         {
           "type": "builtin_attribute",
+          "named": true
+        },
+        {
+          "type": "check",
           "named": true
         }
       ]
@@ -708,6 +899,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "function_type",
+          "named": true
+        },
         {
           "type": "generic_type",
           "named": true
@@ -732,6 +927,54 @@
     }
   },
   {
+    "type": "type_declaration",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "function_type",
+            "named": true
+          },
+          {
+            "type": "generic_type",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "check",
+          "named": true
+        },
+        {
+          "type": "visibility",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "variant",
     "named": true,
     "fields": {
@@ -739,6 +982,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "string",
+            "named": true
+          },
           {
             "type": "type_identifier",
             "named": true
@@ -773,6 +1020,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "function_type",
+          "named": true
+        },
         {
           "type": "generic_type",
           "named": true
@@ -830,6 +1081,14 @@
     "named": false
   },
   {
+    "type": "->",
+    "named": false
+  },
+  {
+    "type": ".",
+    "named": false
+  },
+  {
     "type": "...",
     "named": false
   },
@@ -854,11 +1113,11 @@
     "named": false
   },
   {
-    "type": ">",
+    "type": "=",
     "named": false
   },
   {
-    "type": ">>",
+    "type": ">",
     "named": false
   },
   {
@@ -878,6 +1137,10 @@
     "named": true
   },
   {
+    "type": "check_name",
+    "named": true
+  },
+  {
     "type": "component",
     "named": false
   },
@@ -894,6 +1157,10 @@
     "named": false
   },
   {
+    "type": "editable",
+    "named": false
+  },
+  {
     "type": "else",
     "named": false
   },
@@ -902,11 +1169,15 @@
     "named": false
   },
   {
-    "type": "fn",
+    "type": "export",
     "named": false
   },
   {
     "type": "for",
+    "named": false
+  },
+  {
+    "type": "function",
     "named": false
   },
   {
@@ -938,12 +1209,16 @@
     "named": false
   },
   {
-    "type": "mutable",
-    "named": false
+    "type": "number",
+    "named": true
   },
   {
     "type": "otherwise",
     "named": false
+  },
+  {
+    "type": "path_name",
+    "named": true
   },
   {
     "type": "path_relative_prefix",
@@ -952,10 +1227,6 @@
   {
     "type": "path_segment",
     "named": true
-  },
-  {
-    "type": "pub",
-    "named": false
   },
   {
     "type": "publish",
@@ -979,6 +1250,10 @@
   },
   {
     "type": "struct",
+    "named": false
+  },
+  {
+    "type": "type",
     "named": false
   },
   {
