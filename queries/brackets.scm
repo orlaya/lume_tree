@@ -2,6 +2,7 @@
 ; Braces
 ; ————————————————————————
 ("{" @open "}" @close)
+("${" @open "}" @close)
 
 ;
 ; Parens
