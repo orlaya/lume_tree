@@ -363,22 +363,25 @@
 ((reference . (identifier) @operator .)
   (#match? @operator "^__+$"))
 
-; `contains Db.Text --> ...` in a `match`. Only a name to the grammar, so the
-; space after it is what tells it apart from calling `contains(...)`.
+; `match column contains { ... }`. Only a name to the grammar, so it's only a
+; keyword right after what's being matched on, `match contains { ... }` is
+; matching on something called `contains`.
 (type_match
-  (object
-    ((reference . (identifier) @keyword.lume.sub) @_contains
-      (#match? @_contains "^contains([ \t]|$)"))))
+  (reference)
+  .
+  (identifier) @keyword.lume.sub
+  (#eq? @keyword.lume.sub "contains"))
 
 (_
   (future_keyword) @_match
   .
   (reference)
   .
-  (object
-    ((reference . (identifier) @keyword.lume.sub) @_contains
-      (#match? @_contains "^contains([ \t]|$)")))
-  (#eq? @_match "match"))
+  (reference . (identifier) @keyword.lume.sub .)
+  .
+  (object)
+  (#eq? @_match "match")
+  (#eq? @keyword.lume.sub "contains"))
 
 (list
   "[" @punctuation.bracket)

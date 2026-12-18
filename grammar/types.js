@@ -148,7 +148,7 @@ export const types = {
       ),
 
    // satisfies UnitEnum
-   // satisfies AnyEnum + Something
+   // satisfies Enum + Something
    // Never a nested struct, as a `{` after it is the start of a body.
    satisfies: $ =>
       prec.right(

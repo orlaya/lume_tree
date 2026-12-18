@@ -259,7 +259,15 @@ export const declarations = {
          ),
       ),
 
-   // type StatusOf(column: Column) = match column { ... }
+   // type StatusOf(column: Column) = match column contains { ... }
+   // The `contains` is only a name to the grammar, the same as everywhere
+   // else, so any word there still parses and only `contains` is coloured.
    type_match: $ =>
-      prec.right(seq('match', optional($.reference), optional($.object))),
+      prec.right(
+         seq(
+            'match',
+            optional(seq($.reference, optional($.identifier))),
+            optional($.object),
+         ),
+      ),
 }
