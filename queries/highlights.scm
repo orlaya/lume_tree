@@ -1,7 +1,8 @@
 
 ; Names with `.lume` in them are our own, so a theme can colour Lume without
 ; changing any other language. Without a colour of its own, Zed uses the part
-; before the dot: `function.lume.step`, then `function`.
+; before the dot: `function.lume.step`, then `function`. Nothing's inherited, so
+; a theme has to set the weight and italics again too, not only the colour.
 
 ;
 ;
@@ -172,7 +173,7 @@
 (function_declaration
   name: (identifier) @function)
 
-(type_parameters (_) @type.lume.enum)
+(type_parameters (_) @type.lume.generic)
 
 (parameter
   name: (identifier) @property
@@ -475,7 +476,7 @@
 ; an `Fn` is a value though, `StatusOf(column)`. One with parentheses isn't a
 ; type at all, `function(Integer)`, so it's left without a colour.
 (lowercase_type
-  . (identifier) @type.lume.enum .)
+  . (identifier) @type.lume.generic .)
 (lowercase_type
   (type_identifier) @type.lume.enum)
 (function_type_arguments
@@ -483,7 +484,7 @@
 ((function_type
   name: (type_identifier) @_name
   (function_type_arguments
-    (lowercase_type (identifier) @type.lume.enum)))
+    (lowercase_type (identifier) @type.lume.generic)))
   (#eq? @_name "Fn"))
 
 ; The package in `gist::Cue`
@@ -512,7 +513,6 @@
 
 (attribute "#" @operator)
 (attribute_name) @attribute
-(builtin_attribute_name) @attribute
 
 (attribute_arguments
   "(" @punctuation.bracket)
@@ -586,6 +586,7 @@
 
 (string) @string
 (string_escape) @string.escape
+(escaped_backslash (escape_marker) @string.escape)
 
 ; `${name}` in backticks. What's inside is code, so it has its own colours.
 (interpolation) @embedded
@@ -604,6 +605,10 @@
 
 (enum_body
   "}" @punctuation.bracket)
+
+; A stray dot, still a mistake but not left without a colour
+(enum_body
+  "." @punctuation.delimiter)
 
 (struct_body
   "{" @punctuation.bracket)

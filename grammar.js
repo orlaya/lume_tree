@@ -53,14 +53,20 @@ export default grammar({
       $._next_need,
       // A newline with a chained check somewhere below it.
       $._chain_newline,
-      // The same, with a `|` or `+` that carries on the type above it.
+      // The same, with a `|` or `+` that carries on the type above it. One
+      // token for both would save over a thousand states, but it can't be
+      // done. In an enum, after the type in `| Integer`, only the newline
+      // can tell a check below it from the next `|`.
       $._alternative_newline,
-      // These take up no space. One ends a string in backticks that isn't
-      // closed, the other a `Cue<` or `Fn(`.
+      // These take up no space, and end a string that isn't closed. One in
+      // backticks right before the next declaration, one in quotes at the
+      // end of its line.
       $._unclosed_template,
-      $._unclosed_types,
+      $._string_line_end,
       // The `|` of a variant, at the start of a line in an enum.
       $._line_variant,
+      // A newline after a `|` or `+`, with the type it's joining below it.
+      $._type_below,
       // Never matches anything, it only tells the scanner where it is.
       $._in_import_list,
       $._error_sentinel,
@@ -76,9 +82,6 @@ export default grammar({
       // `publish` starts both `publish ./some/path` and `publish struct`, only
       // what follows it can tell.
       [$.publish_statement, $.visibility],
-      // A name on the line below an unclosed `#derive(` is either another
-      // argument or the next field, only what follows it can tell.
-      [$.attribute_arguments],
       // The dot after a type is either a variant, `DbError.QueryFailed`, or a
       // check, `String.max(20)`. Only the capital after it can tell.
       [$._named_type, $.variant_type],
@@ -104,7 +107,7 @@ export default grammar({
             $.unit_declaration,
             $.snap_declaration,
             $.visibility,
-            $._attribute_like,
+            $.attribute,
             // So a sketch doesn't need a declaration around it. It's also how
             // a function gets its body, see `functions.js`.
             $._value,

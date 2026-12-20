@@ -12,7 +12,7 @@ export const types = {
    _type: $ =>
       choice($.maybe_type, $.required_type, $.nested_struct, $._named_type),
 
-   // Everywhere but after a `type`'s `=`, which only takes `_type`.
+   // Anywhere a type goes, so `basis::Can` too, which starts lowercase.
    _type_or_generic: $ => choice($._type, $.lowercase_type),
 
    _named_type: $ =>
@@ -25,20 +25,29 @@ export const types = {
 
    // DbError.QueryFailed
    // A lowercase name after the dot is a check instead, `String.max(20)`.
+   // Like a check, a variant can go on the line below, as a line that starts
+   // with a dot can only carry on the one above.
    variant_type: $ =>
       seq(
          $.type_identifier,
-         repeat1(seq('.', alias($.type_identifier, $.member_name))),
+         repeat1(
+            seq(
+               repeat($._chain_newline),
+               '.',
+               alias($.type_identifier, $.member_name),
+            ),
+         ),
       ),
 
    // The `| String` in `Integer | String`, or the `+ Database` in a cue's
-   // needs. Only a signature is meant to have them, but they highlight
-   // anywhere. The first type isn't part of it.
+   // needs. They go anywhere a type does. The first type isn't part of it.
+   // The type can be on the line below, unless that's the next field.
    type_alternative: $ =>
       prec.right(
          seq(
             repeat($._alternative_newline),
             choice('|', '+'),
+            repeat($._type_below),
             optional($._type_or_generic),
             repeat($.check),
          ),
@@ -64,7 +73,7 @@ export const types = {
          seq(
             '(',
             repeat($._type_item),
-            optional(choice(')', $._unclosed_types)),
+            optional(')'),
          ),
       ),
 
@@ -120,15 +129,15 @@ export const types = {
          seq(
             '<',
             repeat($._type_item),
-            optional(choice('>', $._unclosed_types)),
+            optional('>'),
          ),
       ),
 
-   // A lowercase name is always a generic in here. When it's really the next
-   // field, below a `<` or `(` that isn't closed, `scanner.c` has already
-   // ended the list with `_unclosed_types`.
+   // A lowercase name is always a generic in here. A `name:` can't be in a
+   // list of types, so it's the next field below a `<` or `(` that isn't
+   // closed. It's read in the list so the field still looks like one.
    _type_item: $ =>
-      choice($._type_or_generic, $.type_alternative, ',', /\r?\n/),
+      choice($._type_or_generic, $.type_alternative, $.key, ',', /\r?\n/),
 
    nested_struct: $ =>
       prec.right(
@@ -138,7 +147,7 @@ export const types = {
                choice(
                   $.struct_field,
                   $.spread_type,
-                  $._attribute_like,
+                  $.attribute,
                   ',',
                   /\r?\n/,
                ),
@@ -169,5 +178,25 @@ export const types = {
    wildcard: $ => token(prec(1, /__+/)),
 
    // ...ErrTypes
-   spread_type: $ => prec.right(seq('...', optional($.type_identifier))),
+   // ...basis::ErrTypes, where `basis` is only where it's from
+   // ...Result<String, DbError>, the only place types are filled in short
+   spread_type: $ =>
+      prec.right(
+         seq(
+            '...',
+            optional(
+               choice(
+                  $._spread_name,
+                  seq(
+                     alias($.identifier, $.module_name),
+                     '::',
+                     optional($._spread_name),
+                  ),
+               ),
+            ),
+         ),
+      ),
+
+   _spread_name: $ =>
+      prec.right(seq($.type_identifier, optional($.type_arguments))),
 }

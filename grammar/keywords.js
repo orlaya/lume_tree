@@ -38,8 +38,6 @@ export const KEYWORDS_AS_NAMES = [
    'maybe',
    'required',
    'satisfies',
-   'aka',
-   'default',
    // Only a keyword in an import, `{ Can as BasisCan }` and `basis as base`.
    'as',
 ]

@@ -112,6 +112,18 @@
         {
           "type": "inline_attribute_arguments",
           "named": true
+        },
+        {
+          "type": "key",
+          "named": true
+        },
+        {
+          "type": "lowercase_type",
+          "named": true
+        },
+        {
+          "type": "variant_type",
+          "named": true
         }
       ]
     }
@@ -142,30 +154,6 @@
         }
       ]
     }
-  },
-  {
-    "type": "builtin_attribute",
-    "named": true,
-    "fields": {},
-    "children": {
-      "multiple": true,
-      "required": true,
-      "types": [
-        {
-          "type": "attribute_arguments",
-          "named": true
-        },
-        {
-          "type": "builtin_attribute_name",
-          "named": true
-        }
-      ]
-    }
-  },
-  {
-    "type": "builtin_attribute_name",
-    "named": true,
-    "fields": {}
   },
   {
     "type": "chain_body",
@@ -572,10 +560,6 @@
           "named": true
         },
         {
-          "type": "builtin_attribute",
-          "named": true
-        },
-        {
           "type": "spread_type",
           "named": true
         },
@@ -623,6 +607,26 @@
         },
         {
           "type": "visibility",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "escape_marker",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "escaped_backslash",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "escape_marker",
           "named": true
         }
       ]
@@ -706,6 +710,10 @@
         },
         {
           "type": "generic_type",
+          "named": true
+        },
+        {
+          "type": "key",
           "named": true
         },
         {
@@ -1375,10 +1383,6 @@
           "named": true
         },
         {
-          "type": "builtin_attribute",
-          "named": true
-        },
-        {
           "type": "spread_type",
           "named": true
         },
@@ -1811,10 +1815,6 @@
           "named": true
         },
         {
-          "type": "builtin_attribute",
-          "named": true
-        },
-        {
           "type": "chain_declaration",
           "named": true
         },
@@ -1937,9 +1937,17 @@
     "named": true,
     "fields": {},
     "children": {
-      "multiple": false,
+      "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "module_name",
+          "named": true
+        },
+        {
+          "type": "type_arguments",
+          "named": true
+        },
         {
           "type": "type_identifier",
           "named": true
@@ -1955,6 +1963,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "escaped_backslash",
+          "named": true
+        },
         {
           "type": "interpolation",
           "named": true
@@ -1976,10 +1988,6 @@
       "types": [
         {
           "type": "attribute",
-          "named": true
-        },
-        {
-          "type": "builtin_attribute",
           "named": true
         },
         {
@@ -2093,10 +2101,6 @@
           "named": true
         },
         {
-          "type": "builtin_attribute",
-          "named": true
-        },
-        {
           "type": "check",
           "named": true
         },
@@ -2171,6 +2175,10 @@
           "named": true
         },
         {
+          "type": "key",
+          "named": true
+        },
+        {
           "type": "lowercase_type",
           "named": true
         },
@@ -2228,6 +2236,10 @@
             "named": true
           },
           {
+            "type": "lowercase_type",
+            "named": true
+          },
+          {
             "type": "maybe_type",
             "named": true
           },
@@ -2260,6 +2272,10 @@
         },
         {
           "type": "parameters",
+          "named": true
+        },
+        {
+          "type": "type_alternative",
           "named": true
         },
         {
@@ -2386,10 +2402,6 @@
           "named": true
         },
         {
-          "type": "builtin_attribute",
-          "named": true
-        },
-        {
           "type": "variant_params",
           "named": true
         }
@@ -2404,6 +2416,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "attribute",
+          "named": true
+        },
         {
           "type": "named_field",
           "named": true
@@ -2536,15 +2552,15 @@
     "named": false
   },
   {
+    "type": "\\",
+    "named": false
+  },
+  {
     "type": "]",
     "named": false
   },
   {
     "type": "`",
-    "named": false
-  },
-  {
-    "type": "aka",
     "named": false
   },
   {
@@ -2589,10 +2605,6 @@
   },
   {
     "type": "cue",
-    "named": false
-  },
-  {
-    "type": "default",
     "named": false
   },
   {

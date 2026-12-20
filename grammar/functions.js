@@ -26,11 +26,12 @@ export const functions = {
          ),
       ),
 
+   // <ok, err>, which can go over several lines like any other list.
    type_parameters: $ =>
       prec.right(
          seq(
             '<',
-            repeat(choice($.identifier, $.type_identifier, ',')),
+            repeat(choice($.identifier, $.type_identifier, ',', /\r?\n/)),
             optional('>'),
          ),
       ),

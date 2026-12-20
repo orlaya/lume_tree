@@ -8,8 +8,8 @@
 // count as one. Only the scanner can see where on the line a word is.
 //
 // Also finds the newlines in the middle of a chain of checks or a type, and
-// where a string in backticks or a list of types ends when it's never closed,
-// as only the scanner can look at what comes next without taking it.
+// where a string ends when it's never closed, as only the scanner can look at
+// what comes next without taking it.
 
 #include "tree_sitter/parser.h"
 
@@ -41,8 +41,9 @@ enum TokenType {
   CHAIN_NEWLINE,
   ALTERNATIVE_NEWLINE,
   UNCLOSED_TEMPLATE,
-  UNCLOSED_TYPES,
+  STRING_LINE_END,
   LINE_VARIANT,
+  TYPE_BELOW,
   IN_IMPORT_LIST, // never matched, only valid between an import's braces
   ERROR_SENTINEL, // never used in the grammar, so it's only valid during error recovery
 };
@@ -137,20 +138,13 @@ static bool is_in_name(int32_t c) {
          (c >= '0' && c <= '9') || c == '_';
 }
 
-// The types in a `Cue<` or `Fn(` that isn't closed end right before the next
-// field, as a lowercase name is a generic otherwise. Only the `:` after it can
-// tell, though `gist::Cue` is still a type. Part of the name has been read
-// already, so this takes up no space. It's up to the caller to mark the end.
-static bool scan_unclosed_types(TSLexer *lexer, const bool *valid_symbols) {
-  if (!valid_symbols[UNCLOSED_TYPES] || valid_symbols[ERROR_SENTINEL]) {
-    return false;
-  }
-
+// Whether the name being read is the next field, `name:`, rather than a
+// module, `gist::Cue`. Any of the name that's been read already is fine.
+static bool is_field_start(TSLexer *lexer) {
   while (is_in_name(lexer->lookahead)) lexer->advance(lexer, false);
+  while (is_space(lexer->lookahead)) lexer->advance(lexer, false);
   if (lexer->lookahead != ':') return false;
   lexer->advance(lexer, false);
-
-  lexer->result_symbol = UNCLOSED_TYPES;
   return lexer->lookahead != ':';
 }
 
@@ -162,7 +156,7 @@ static bool scan_keyword(TSLexer *lexer, const bool *valid_symbols,
   char word[LONGEST_KEYWORD + 1] = {0};
 
   lexer->mark_end(lexer);
-  if (!read_word(lexer, word)) return scan_unclosed_types(lexer, valid_symbols);
+  if (!read_word(lexer, word)) return false;
 
   for (size_t i = 0; i < count; i++) {
     if (!valid_symbols[keywords[i].token]) continue;
@@ -198,6 +192,29 @@ static bool is_declaration_against_margin(TSLexer *lexer) {
          !is_used_as_a_name(lexer, false);
 }
 
+// After a `|` or `+` at the end of a line, whether the line below has the type
+// it joins, the same as the parser's `at_joinable_type`. The next field
+// (`name:`, but not `gist::Cue`) or declaration means the type is missing.
+static bool is_type_below(TSLexer *lexer) {
+  if (lexer->lookahead == '{') return true;
+  if (!is_in_name(lexer->lookahead)) return false;
+
+  char word[LONGEST_KEYWORD + 1] = {0};
+  unsigned length = 0;
+  bool is_lowercase = true;
+  while (is_in_name(lexer->lookahead)) {
+    if (lexer->lookahead < 'a' || lexer->lookahead > 'z') is_lowercase = false;
+    if (length < LONGEST_KEYWORD) word[length] = (char)lexer->lookahead;
+    length++;
+    lexer->advance(lexer, false);
+  }
+  if (is_lowercase && length <= LONGEST_KEYWORD && is_declaration_keyword(word)) {
+    return false;
+  }
+
+  return !is_field_start(lexer);
+}
+
 // A string in backticks that isn't closed ends right before the newline above
 // the next declaration, or with the file. So does any `${` that's still open
 // in it. The newline isn't taken, as each of them has to end there.
@@ -225,7 +242,8 @@ static bool scan_line_end(TSLexer *lexer, const bool *valid_symbols) {
     return true;
   }
 
-  if (!valid_symbols[CHAIN_NEWLINE] && !valid_symbols[ALTERNATIVE_NEWLINE]) {
+  if (!valid_symbols[CHAIN_NEWLINE] && !valid_symbols[ALTERNATIVE_NEWLINE] &&
+      !valid_symbols[TYPE_BELOW]) {
     return false;
   }
   lexer->mark_end(lexer);
@@ -245,6 +263,11 @@ static bool scan_line_end(TSLexer *lexer, const bool *valid_symbols) {
   if (lexer->lookahead == '|' || lexer->lookahead == '+') {
     lexer->result_symbol = ALTERNATIVE_NEWLINE;
     return valid_symbols[ALTERNATIVE_NEWLINE] && !valid_symbols[LINE_VARIANT];
+  }
+
+  if (valid_symbols[TYPE_BELOW] && lexer->lookahead != '.') {
+    lexer->result_symbol = TYPE_BELOW;
+    return is_type_below(lexer);
   }
 
   if (!valid_symbols[CHAIN_NEWLINE] || lexer->lookahead != '.') return false;
@@ -282,6 +305,26 @@ bool tree_sitter_lume_external_scanner_scan(void *payload, TSLexer *lexer,
   // Mid-line, the only way in is the grammar itself asking for what comes
   // after `export`/`publish`. While recovering it asks for everything.
   if (!at_line_start && recovering) return false;
+
+  // Inside a string in quotes nothing else can be asked for. Spaces are part
+  // of the string, so this comes before they're skipped. A `\` right before
+  // the end of a string that isn't closed is taken with it, as it has nothing
+  // to escape and the grammar has no place for it there.
+  if (valid_symbols[STRING_LINE_END] && !recovering) {
+    if (lexer->lookahead == '\\') lexer->advance(lexer, false);
+    if (!is_line_end(lexer)) return false;
+    lexer->mark_end(lexer);
+    lexer->result_symbol = STRING_LINE_END;
+    return true;
+  }
+
+  // The same for one in backticks that's never closed.
+  if (valid_symbols[UNCLOSED_TEMPLATE] && !recovering &&
+      lexer->lookahead == '\\') {
+    lexer->advance(lexer, false);
+    return scan_line_end(lexer, valid_symbols) &&
+           lexer->result_symbol == UNCLOSED_TEMPLATE;
+  }
 
   while (is_space(lexer->lookahead)) lexer->advance(lexer, true);
 

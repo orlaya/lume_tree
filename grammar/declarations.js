@@ -74,6 +74,7 @@ export const declarations = {
 
    // ...BasisCan brings in another enum's variants as its own.
    // `__` is where a `need enum` can have more added.
+   // A `.` on its own is a mistake, but it's still coloured as one.
    enum_body: $ =>
       prec.right(
          seq(
@@ -83,7 +84,8 @@ export const declarations = {
                   $.variant,
                   $.spread_type,
                   $.wildcard,
-                  $._attribute_like,
+                  $.attribute,
+                  '.',
                   ',',
                   /\r?\n/,
                ),
@@ -95,8 +97,9 @@ export const declarations = {
    // | NotFound
    // | Invalid { reason: String }
    // | Ok { value: String }
-   // | 'ES2015.Core'
    // | ...Edit
+   // A string isn't allowed as a name, `| 'ES2015.Core'`, only the parser
+   // reports that. It's in here so it doesn't break the variants below it.
    // At the start of a line the `|` comes from `scanner.c`, so it's never
    // mistaken for more of a type that isn't closed yet.
    variant: $ =>
@@ -110,15 +113,18 @@ export const declarations = {
                ),
             ),
             optional($.variant_params),
-            repeat($._attribute_like),
+            repeat($.attribute),
             optional(','),
          ),
       ),
 
    // Named fields, or a nested enum written inline, `| Range { | Integer }`.
-   // It's only a nested enum when a `|` comes first, so a `|` after a half
-   // typed field is still the next variant, not one nested inside it. A
-   // field always has a name, and a spread only starts a line of the enum.
+   // Whatever comes first decides: a `|` or a spread is a nested enum. An
+   // annotation first goes the nested way too, as that takes fields as
+   // well, while the parser looks past it to decide. A `|` after a half
+   // typed field is still the next variant, not one nested inside it.
+   // Fields and variants mixed is a mistake, but either is still read in
+   // the other so its `}` isn't the enum's.
    // A `__` can go in either, `{ __ }` or `{ reason: String, __ }`.
    variant_params: $ =>
       prec.right(
@@ -128,12 +134,14 @@ export const declarations = {
             optional(
                choice(
                   seq(
-                     $.variant,
+                     choice($.variant, $.spread_type, $.attribute),
                      repeat(
                         choice(
                            $.variant,
                            $.spread_type,
                            $.wildcard,
+                           $.attribute,
+                           $.named_field,
                            ',',
                            /\r?\n/,
                         ),
@@ -141,7 +149,16 @@ export const declarations = {
                   ),
                   seq(
                      choice($.named_field, $.wildcard, ','),
-                     repeat(choice($.named_field, $.wildcard, ',', /\r?\n/)),
+                     repeat(
+                        choice(
+                           $.named_field,
+                           $.wildcard,
+                           $.spread_type,
+                           $.attribute,
+                           ',',
+                           /\r?\n/,
+                        ),
+                     ),
                   ),
                ),
             ),
@@ -190,7 +207,7 @@ export const declarations = {
                choice(
                   $.struct_field,
                   $.spread_type,
-                  $._attribute_like,
+                  $.attribute,
                   ',',
                   /\r?\n/,
                ),
@@ -217,9 +234,8 @@ export const declarations = {
             optional(field('type', $._type_or_generic)),
             repeat($.check),
             repeat($.type_alternative),
-            repeat($._attribute_like),
-            // Checks go before the comma, but ones after it still highlight.
-            optional(seq(',', repeat(alias($._check_below, $.check)))),
+            repeat($.attribute),
+            optional(','),
          ),
       ),
 
@@ -247,9 +263,13 @@ export const declarations = {
                            choice(
                               $.type_match,
                               seq(
-                                 field('type', $._type),
+                                 field('type', $._type_or_generic),
                                  repeat($.check),
+                                 repeat($.type_alternative),
                               ),
+                              // type Leading =
+                              //    | String
+                              repeat1($.type_alternative),
                            ),
                         ),
                      ),

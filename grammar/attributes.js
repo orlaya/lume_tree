@@ -8,31 +8,26 @@
 
 /** @type {Record<string, RuleBuilder<string>>} */
 export const attributes = {
-   _attribute_like: $ => choice($.attribute, $.builtin_attribute),
-
    // #aka('workspace:*')
    // #default(1440)
    // #derive(this-thing, that_thing, 'or this string')
-   // The parser insists on the `#` and the parentheses, but `aka 'this'`
-   // still highlights.
+   // The parser insists on the parentheses, but `#aka 'this'` still
+   // highlights.
    attribute: $ =>
       prec.right(seq('#', $.attribute_name, optional($.attribute_arguments))),
 
-   builtin_attribute: $ =>
-      prec.right(
-         seq($.builtin_attribute_name, optional($.attribute_arguments)),
-      ),
-
    attribute_arguments: $ =>
       choice(
-         seq(
-            '(',
-            repeat(choice($._attribute_alternatives, ',', /\r?\n/)),
-            ')',
+         // The `)` is optional, and one that's never closed takes in the
+         // fields below it. A `name:` is allowed in here so they still look
+         // like fields, as it can't be an argument.
+         prec.right(
+            seq(
+               '(',
+               repeat(choice($._attribute_alternatives, $.key, ',', /\r?\n/)),
+               optional(')'),
+            ),
          ),
-         // Still being typed. It ends with its line, otherwise the names
-         // of the fields below it would count as more arguments.
-         seq('(', repeat(choice($._attribute_alternatives, ','))),
          prec.right(
             seq(
                $.attribute_value,
@@ -56,8 +51,8 @@ export const attributes = {
    _attribute_alternatives: $ =>
       prec.right(
          seq(
-            $.attribute_value,
-            repeat(seq('|', optional($.attribute_value))),
+            $._attribute_argument,
+            repeat(seq('|', optional($._attribute_argument))),
          ),
       ),
 
@@ -70,7 +65,43 @@ export const attributes = {
          $.attribute_arg,
       ),
 
-   builtin_attribute_name: $ => choice('aka', 'default'),
+   // #default(Status.Draft)
+   // Only between parentheses, as without them it costs ~200 more states.
+   _attribute_argument: $ =>
+      choice(
+         $.attribute_value,
+         alias($._attribute_variant, $.variant_type),
+         alias($._attribute_module_type, $.lowercase_type),
+      ),
+
+   // The same as a `variant_type`, only never over several lines, as a
+   // `_chain_newline` would be valid in too many places. Above a plain name,
+   // so the dot is never left for something else.
+   _attribute_variant: $ =>
+      prec.right(
+         1,
+         seq(
+            $.type_identifier,
+            repeat1(seq('.', alias($.type_identifier, $.member_name))),
+         ),
+      ),
+
+   // #default(basis::Can.Create)
+   // Above a plain word, so the `::` is never left for something else.
+   _attribute_module_type: $ =>
+      prec.right(
+         1,
+         seq(
+            $.identifier,
+            '::',
+            optional(
+               choice(
+                  $.type_identifier,
+                  alias($._attribute_variant, $.variant_type),
+               ),
+            ),
+         ),
+      ),
 
    attribute_name: $ =>
       /[a-zA-Z_][a-zA-Z0-9_-]*(?::[a-zA-Z_][a-zA-Z0-9_-]*)*/,

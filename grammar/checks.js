@@ -1,6 +1,6 @@
 //! Checks are apart from types as they're never part of one, they belong to
-//! the field or `type` that has the type. They're also the only rules that
-//! carry on over a newline, with some help from `scanner.c`.
+//! the field or `type` that has the type. They can carry on over a newline,
+//! with some help from `scanner.c`.
 
 /// <reference types="../_config/tree-sitter-types.d.ts" />
 // @ts-check
