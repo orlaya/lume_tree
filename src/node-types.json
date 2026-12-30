@@ -1,5 +1,77 @@
 [
   {
+    "type": "annotation_declaration",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "attribute_name",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "function_type",
+            "named": true
+          },
+          {
+            "type": "generic_type",
+            "named": true
+          },
+          {
+            "type": "lowercase_type",
+            "named": true
+          },
+          {
+            "type": "maybe_type",
+            "named": true
+          },
+          {
+            "type": "nested_struct",
+            "named": true
+          },
+          {
+            "type": "required_type",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "parameters",
+          "named": true
+        },
+        {
+          "type": "valid_on",
+          "named": true
+        },
+        {
+          "type": "visibility",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "arguments",
     "named": true,
     "fields": {},
@@ -1571,6 +1643,10 @@
         {
           "type": "string",
           "named": true
+        },
+        {
+          "type": "valid_on",
+          "named": true
         }
       ]
     }
@@ -1806,6 +1882,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "annotation_declaration",
+          "named": true
+        },
         {
           "type": "arguments",
           "named": true
@@ -2283,6 +2363,10 @@
           "named": true
         },
         {
+          "type": "type_parameters",
+          "named": true
+        },
+        {
           "type": "visibility",
           "named": true
         }
@@ -2360,6 +2444,44 @@
       "types": [
         {
           "type": "object",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "valid_on",
+    "named": true,
+    "fields": {
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "function_type",
+            "named": true
+          },
+          {
+            "type": "generic_type",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "type_alternative",
           "named": true
         }
       ]
@@ -2568,6 +2690,10 @@
     "named": false
   },
   {
+    "type": "annotation",
+    "named": false
+  },
+  {
     "type": "as",
     "named": false
   },
@@ -2688,6 +2814,10 @@
     "named": true
   },
   {
+    "type": "on",
+    "named": false
+  },
+  {
     "type": "or",
     "named": false
   },
@@ -2769,6 +2899,10 @@
   },
   {
     "type": "until",
+    "named": false
+  },
+  {
+    "type": "valid",
     "named": false
   },
   {

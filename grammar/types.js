@@ -7,6 +7,8 @@
 /// <reference types="../_config/tree-sitter-types.d.ts" />
 // @ts-check
 
+import { KEYWORDS_AS_GENERICS } from './keywords.js'
+
 /** @type {Record<string, RuleBuilder<string>>} */
 export const types = {
    _type: $ =>
@@ -82,7 +84,7 @@ export const types = {
    lowercase_type: $ =>
       prec.right(
          seq(
-            $.identifier,
+            $._generic_name,
             optional(
                choice(
                   seq($.function_type_arguments, optional($.future_arrow)),
@@ -90,6 +92,17 @@ export const types = {
                ),
             ),
          ),
+      ),
+
+   // Any keyword is a generic's name too, `value: match`, apart from
+   // `maybe` and `required`. One that starts a declaration is already an
+   // `identifier` partway along a line, and at the start of one it's
+   // still the next declaration, see `scanner.c`. Where the keyword means
+   // something, it's that, `type Of = match ...`.
+   _generic_name: $ =>
+      choice(
+         $.identifier,
+         prec(-1, alias(choice(...KEYWORDS_AS_GENERICS), $.identifier)),
       ),
 
    // --> String       what a function returns, or a `match` arm
@@ -156,7 +169,7 @@ export const types = {
          ),
       ),
 
-   // satisfies UnitEnum
+   // satisfies SimpleEnum
    // satisfies Enum + Something
    // Never a nested struct, as a `{` after it is the start of a body.
    satisfies: $ =>

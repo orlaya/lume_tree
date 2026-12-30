@@ -42,6 +42,7 @@ export default grammar({
       $._line_snap,
       $._line_cue,
       $._line_need,
+      $._line_annotation,
       $._next_enum,
       $._next_struct,
       $._next_type,
@@ -51,6 +52,7 @@ export default grammar({
       $._next_chain,
       $._next_cue,
       $._next_need,
+      $._next_annotation,
       // A newline with a chained check somewhere below it.
       $._chain_newline,
       // The same, with a `|` or `+` that carries on the type above it. One
@@ -67,6 +69,9 @@ export default grammar({
       $._line_variant,
       // A newline after a `|` or `+`, with the type it's joining below it.
       $._type_below,
+      // The `valid` of an annotation's `valid on`. As a keyword in the
+      // grammar, tree-sitter would let it cut off `function f(valid: ...)`.
+      $._valid,
       // Never matches anything, it only tells the scanner where it is.
       $._in_import_list,
       $._error_sentinel,
@@ -86,6 +91,9 @@ export default grammar({
       // check, `String.max(20)`. Only the capital after it can tell.
       [$._named_type, $.variant_type],
       [$.variant_type],
+      // A newline after an annotation's head is only its own when a `valid`
+      // comes after it, see `annotation_declaration`.
+      [$.annotation_declaration],
    ],
 
    rules: {
@@ -106,6 +114,7 @@ export default grammar({
             $.need_declaration,
             $.unit_declaration,
             $.snap_declaration,
+            $.annotation_declaration,
             $.visibility,
             $.attribute,
             // So a sketch doesn't need a declaration around it. It's also how

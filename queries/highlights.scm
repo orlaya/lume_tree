@@ -26,7 +26,9 @@
 "editable" @keyword
 "cue" @keyword
 "need" @keyword
+"annotation" @keyword
 "satisfies" @keyword.lume.sub
+(valid_on ["valid" "on"] @keyword.lume.sub)
 (future_keyword) @keyword
 (future_for_each ["for" "each" "in"] @keyword)
 (visibility) @keyword
@@ -48,8 +50,8 @@
 (publish_statement "}" @punctuation.bracket)
 (publish_statement "," @punctuation.delimiter)
 
-; The package or alias is the part to look for, so everything up to the first
-; slash stands out.
+; The package, or the first folder from the root, is the part to look for,
+; so everything up to the first slash stands out.
 (path_name) @label
 (path_segment) @string.special
 (path_body "/" @punctuation.delimiter)
@@ -173,7 +175,8 @@
 (function_declaration
   name: (identifier) @function)
 
-(type_parameters (_) @type.lume.generic)
+; Only the names, a comment in one that isn't closed is still a comment.
+(type_parameters [(identifier) (type_identifier)] @type.lume.generic)
 
 (parameter
   name: (identifier) @property
@@ -296,7 +299,7 @@
   ])
   (#match? @type.lume.variant "^[A-Z]"))
 
-; `type UniqueColumn = Column.contains(Db.Unique)`. The checks on a field are
+; `type UniqueColumn = Column.includes(Db.Unique)`. The checks on a field are
 ; left out, what they take is a value.
 (type_declaration
   (check
@@ -364,14 +367,14 @@
 ((reference . (identifier) @operator .)
   (#match? @operator "^__+$"))
 
-; `match column contains { ... }`. Only a name to the grammar, so it's only a
-; keyword right after what's being matched on, `match contains { ... }` is
-; matching on something called `contains`.
+; `match column includes { ... }`. Only a name to the grammar, so it's only a
+; keyword right after what's being matched on, `match includes { ... }` is
+; matching on something called `includes`.
 (type_match
   (reference)
   .
   (identifier) @keyword.lume.sub
-  (#eq? @keyword.lume.sub "contains"))
+  (#eq? @keyword.lume.sub "includes"))
 
 (_
   (future_keyword) @_match
@@ -382,7 +385,7 @@
   .
   (object)
   (#eq? @_match "match")
-  (#eq? @keyword.lume.sub "contains"))
+  (#eq? @keyword.lume.sub "includes"))
 
 (list
   "[" @punctuation.bracket)
@@ -523,6 +526,17 @@
 (attribute_arg) @property
 (attribute_list_delimiter) @punctuation.delimiter
 
+; Where one is declared, `annotation #aka(...)`. After `attribute_name` above,
+; so it wins over the plain `@attribute` of one that's used.
+(annotation_declaration "#" @operator)
+(annotation_declaration
+  name: (attribute_name) @attribute.lume.declaration)
+(annotation_declaration ":" @punctuation.delimiter)
+(annotation_declaration
+  type: (type_identifier) @type.lume.enum)
+(valid_on
+  type: (type_identifier) @type.lume.enum)
+
 
 ;
 ;
@@ -662,11 +676,11 @@
 (snap_declaration name: (type_identifier) @type.lume.enum)
 
 ; Only names to the grammar, so the space after one is what tells `x equals (y)`
-; apart from calling something, `contains(names, 'Poppy')`.
+; apart from calling something, `includes(names, 'Poppy')`.
 (unit_declaration
   (object
     ((reference . (identifier) @keyword.lume.sub) @_comparison
-      (#match? @_comparison "^(equals|matches|contains)([ \t]|$)"))))
+      (#match? @_comparison "^(equals|matches|includes)([ \t]|$)"))))
 
 ;
 ;
@@ -676,7 +690,7 @@
 ((type_identifier) @type.builtin.lume
   (#any-of? @type.builtin.lume
      "String" "Integer" "Decimal" "BigInteger" "Boolean" "Array" "Pairs" "Set" "Fn"
-     "Cue" "NA"))
+     "Cue" "NA" "FilePath" "Glob" "Version"))
 
 ; A variant can share a built-in type's name without being it, `| Integer`.
 (variant

@@ -1,7 +1,7 @@
 //! `unit` and `snap`. What's in their braces is an ordinary `object`, so
 //! anything that works in a function's body works in a test too.
 //!
-//! That makes `equals`, `matches` and `contains` plain names to the
+//! That makes `equals`, `matches` and `includes` plain names to the
 //! grammar, only `highlights.scm` knows they're keywords. `equals` is a
 //! step in a chain as well, and any of them could be a function's name.
 

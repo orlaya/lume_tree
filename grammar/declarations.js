@@ -47,7 +47,7 @@ export const declarations = {
    //
 
    // enum ErrTypes { ... }
-   // need enum Can { ... } satisfies UnitEnum
+   // need enum Can { ... } satisfies SimpleEnum
    // Optional leading export/publish = visibility. `satisfies` can go
    // before the body or after it.
    enum_declaration: $ =>
@@ -247,6 +247,10 @@ export const declarations = {
    // Only a shortcut for a type that already exists. A new shape is always
    // a `struct`, and `maybe`/`required` belong to the field using it. They
    // still highlight, the parser is the one that reports them.
+   // type DbClient, type Array<item>
+   // A vague type, with nothing after its name. Only it takes generics, but
+   // an alias with them still highlights, the parser is the one that
+   // reports it.
    // Optional leading export/publish = visibility.
    type_declaration: $ =>
       prec.right(
@@ -255,6 +259,7 @@ export const declarations = {
             optional(
                seq(
                   field('name', $.type_identifier),
+                  optional($.type_parameters),
                   optional($.parameters),
                   optional(
                      seq(
@@ -279,9 +284,9 @@ export const declarations = {
          ),
       ),
 
-   // type StatusOf(column: Column) = match column contains { ... }
-   // The `contains` is only a name to the grammar, the same as everywhere
-   // else, so any word there still parses and only `contains` is coloured.
+   // type StatusOf(column: Column) = match column includes { ... }
+   // The `includes` is only a name to the grammar, the same as everywhere
+   // else, so any word there still parses and only `includes` is coloured.
    type_match: $ =>
       prec.right(
          seq(

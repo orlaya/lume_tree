@@ -1,13 +1,105 @@
 //! Attributes are far looser in here than in the Rust parser, which is the
 //! one that reports mistakes. That makes it hard to tell where one that
 //! isn't closed ends, and most of these rules are about not swallowing the
-//! field or variant below it.
+//! field or variant below it. Declaring one, `annotation #aka(...)`, is
+//! in here too.
 
 /// <reference types="../_config/tree-sitter-types.d.ts" />
 // @ts-check
 
+import { startsWith } from './helpers.js'
+
 /** @type {Record<string, RuleBuilder<string>>} */
 export const attributes = {
+   // publish annotation #aka(names: Union<String>)
+   //    valid on Struct | StructField | EnumVariant
+   // Not `prec.right`, so a newline after the head is tried both ways, and
+   // only kept when a `valid` comes after it. A newline token of its own
+   // would copy everything an unclosed `(` or `<` holds.
+   annotation_declaration: $ =>
+      seq($._annotation_head, optional($._valid_on_below)),
+
+   _annotation_head: $ =>
+      prec.right(
+         seq(
+            startsWith($, 'annotation', $._line_annotation, $._next_annotation),
+            optional(
+               choice(
+                  seq(
+                     '#',
+                     optional(
+                        seq(field('name', $.attribute_name), optional($._annotation_takes)),
+                     ),
+                  ),
+                  // Without its name, `annotation valid on Struct`.
+                  $.valid_on,
+               ),
+            ),
+         ),
+      ),
+
+   // `valid on` on the same line only goes where nothing can still be
+   // open: after the name, a plain type, or the `)`. Anywhere an unclosed
+   // `(` or `<` could end cost over 900 states, so after `Union<String>`
+   // it has to go on the next line.
+   _annotation_takes: $ =>
+      prec.right(
+         choice(
+            alias($._annotation_parameters, $.parameters),
+            seq(
+               ':',
+               optional(
+                  choice(
+                     field('type', $._type_or_generic),
+                     seq(field('type', $.type_identifier), $.valid_on),
+                  ),
+               ),
+            ),
+            $.valid_on,
+         ),
+      ),
+
+   // (names: Union<String>)
+   // A `valid` at the start of a line in one that isn't closed is still
+   // `valid on`. Only straight after the newline, as after a parameter it
+   // costs the same as after an unclosed `<`.
+   _annotation_parameters: $ =>
+      prec.right(
+         seq(
+            '(',
+            repeat(
+               choice(
+                  $.parameter,
+                  ',',
+                  prec.right(seq(/\r?\n/, optional($.valid_on))),
+               ),
+            ),
+            optional(seq(')', optional($.valid_on))),
+         ),
+      ),
+
+   // Several newlines, so a comment can go in between. Wins over the same
+   // lines read as loose values at the top level.
+   _valid_on_below: $ => prec.dynamic(1, seq(repeat1(/\r?\n/), $.valid_on)),
+
+   // valid on Struct | StructField
+   // `valid` comes from `scanner.c`, see `externals`. Both are only
+   // keywords in here, anywhere else they're names.
+   valid_on: $ =>
+      prec.right(
+         seq(
+            alias($._valid, 'valid'),
+            optional(
+               seq(
+                  'on',
+                  optional(
+                     seq(field('type', $._named_type), repeat($.type_alternative)),
+                  ),
+               ),
+            ),
+         ),
+      ),
+
    // #aka('workspace:*')
    // #default(1440)
    // #derive(this-thing, that_thing, 'or this string')

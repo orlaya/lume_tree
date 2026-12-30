@@ -4,6 +4,7 @@
 //! only shows up when somebody calls a field `match`.
 //!
 //! Keywords that start a declaration aren't in here, `scanner.c` has those.
+//! Partway along a line they're only ever an `identifier` already.
 
 // @ts-check
 
@@ -41,3 +42,9 @@ export const KEYWORDS_AS_NAMES = [
    // Only a keyword in an import, `{ Can as BasisCan }` and `basis as base`.
    'as',
 ]
+
+// A generic can be called any of them too, `struct Holds<match>`, apart
+// from what marks a type, as `value: maybe` is always the marker.
+export const KEYWORDS_AS_GENERICS = KEYWORDS_AS_NAMES.filter(
+   keyword => keyword !== 'maybe' && keyword !== 'required',
+)

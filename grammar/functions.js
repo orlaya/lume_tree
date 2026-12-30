@@ -27,11 +27,22 @@ export const functions = {
       ),
 
    // <ok, err>, which can go over several lines like any other list.
+   // <enum, match> as well, see `_generic_name`. A `maybe` or `required` is
+   // never one, but it's in here so it doesn't break what's after it.
    type_parameters: $ =>
       prec.right(
          seq(
             '<',
-            repeat(choice($.identifier, $.type_identifier, ',', /\r?\n/)),
+            repeat(
+               choice(
+                  $._generic_name,
+                  $.type_identifier,
+                  'maybe',
+                  'required',
+                  ',',
+                  /\r?\n/,
+               ),
+            ),
             optional('>'),
          ),
       ),

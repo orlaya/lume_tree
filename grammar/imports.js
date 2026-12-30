@@ -109,7 +109,7 @@ export const imports = {
 
    // Forms:
    //   lume/some/path            — package
-   //   #aliased/some/path        — alias
+   //   #some/path                — from the root of the package
    //   #/some/path               — not allowed, but still highlights
    //   ./some/path, ../some/path — relative (. or .. max)
    // Everything up to the first slash is the name, `orlaya:gist/cue` is the

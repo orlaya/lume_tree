@@ -9,7 +9,8 @@
 //
 // Also finds the newlines in the middle of a chain of checks or a type, and
 // where a string ends when it's never closed, as only the scanner can look at
-// what comes next without taking it.
+// what comes next without taking it. And the `valid` of an annotation's
+// `valid on`, see `externals` in grammar.js for why.
 
 #include "tree_sitter/parser.h"
 
@@ -29,6 +30,7 @@ enum TokenType {
   LINE_SNAP,
   LINE_CUE,
   LINE_NEED,
+  LINE_ANNOTATION,
   NEXT_ENUM,
   NEXT_STRUCT,
   NEXT_TYPE,
@@ -38,12 +40,14 @@ enum TokenType {
   NEXT_CHAIN,
   NEXT_CUE,
   NEXT_NEED,
+  NEXT_ANNOTATION,
   CHAIN_NEWLINE,
   ALTERNATIVE_NEWLINE,
   UNCLOSED_TEMPLATE,
   STRING_LINE_END,
   LINE_VARIANT,
   TYPE_BELOW,
+  VALID, // the `valid` of `valid on`, only ever valid in an annotation
   IN_IMPORT_LIST, // never matched, only valid between an import's braces
   ERROR_SENTINEL, // never used in the grammar, so it's only valid during error recovery
 };
@@ -61,6 +65,7 @@ static const Keyword LINE_KEYWORDS[] = {
     {"editable", LINE_EDITABLE}, {"chain", LINE_CHAIN},
     {"unit", LINE_UNIT},         {"snap", LINE_SNAP},
     {"cue", LINE_CUE},           {"need", LINE_NEED},
+    {"annotation", LINE_ANNOTATION},
 };
 
 static const Keyword NEXT_KEYWORDS[] = {
@@ -68,11 +73,11 @@ static const Keyword NEXT_KEYWORDS[] = {
     {"type", NEXT_TYPE},         {"const", NEXT_CONST},
     {"function", NEXT_FUNCTION}, {"editable", NEXT_EDITABLE},
     {"chain", NEXT_CHAIN},       {"cue", NEXT_CUE},
-    {"need", NEXT_NEED},
+    {"need", NEXT_NEED},         {"annotation", NEXT_ANNOTATION},
 };
 
 #define COUNT(array) (sizeof(array) / sizeof((array)[0]))
-#define LONGEST_KEYWORD 8
+#define LONGEST_KEYWORD 10 // `annotation`
 
 //
 //
@@ -125,12 +130,13 @@ static bool read_word(TSLexer *lexer, char word[LONGEST_KEYWORD + 1]) {
   return length > 0 && (is_space(lexer->lookahead) || is_line_end(lexer));
 }
 
-// None of these are ever inside anything, and `unit` and `need` are likely names
-// for a variable. On a line of its own in a list or a body, one would look like
-// the next declaration. An indented `cue` is always one without a name.
+// None of these are ever inside anything, and `unit`, `need` and `annotation`
+// are likely names for a variable. On a line of its own in a list or a body,
+// one would look like the next declaration. An indented `cue` is always one
+// without a name.
 static bool is_only_against_margin(enum TokenType token) {
   return token == LINE_UNIT || token == LINE_SNAP || token == LINE_CUE ||
-         token == LINE_NEED;
+         token == LINE_NEED || token == LINE_ANNOTATION;
 }
 
 static bool is_in_name(int32_t c) {
@@ -173,6 +179,17 @@ static bool scan_keyword(TSLexer *lexer, const bool *valid_symbols,
   }
 
   return false;
+}
+
+// No declaration keyword starts with a `v`, so nothing else is missed when
+// this one isn't it.
+static bool scan_valid(TSLexer *lexer) {
+  char word[LONGEST_KEYWORD + 1] = {0};
+  if (!read_word(lexer, word) || !is_same_word(word, "valid")) return false;
+
+  lexer->mark_end(lexer);
+  lexer->result_symbol = VALID;
+  return true;
 }
 
 static bool is_declaration_keyword(const char *word) {
@@ -338,6 +355,10 @@ bool tree_sitter_lume_external_scanner_scan(void *payload, TSLexer *lexer,
     lexer->mark_end(lexer);
     lexer->result_symbol = LINE_VARIANT;
     return true;
+  }
+
+  if (valid_symbols[VALID] && !recovering && lexer->lookahead == 'v') {
+    return scan_valid(lexer);
   }
 
   return at_line_start
